@@ -1,0 +1,48 @@
+name: Build Custom NRO
+
+on:
+  push:
+    branches:
+      - custom/looma-build
+  workflow_dispatch:
+
+jobs:
+  build_nro:
+    name: Build NRO
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+
+    steps:
+      - name: Update latest libnx
+        run: |
+          git config --global --add safe.directory "*"
+          git clone --recurse-submodules https://github.com/switchbrew/libnx.git /tmp/libnx
+          cd /tmp/libnx
+          make install -j$(nproc)
+        shell: bash
+
+      - name: Checkout fork branch
+        uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Build
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          make -j$(nproc)
+        shell: bash
+
+      - name: Verify built NRO
+        run: |
+          test -f ./sdcard/switch/NX-Activity-Log/NX-Activity-Log.nro
+          ls -lh ./sdcard/switch/NX-Activity-Log/NX-Activity-Log.nro
+        shell: bash
+
+      - name: Upload NRO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NX-Activity-Log-nro
+          path: ./sdcard/switch/NX-Activity-Log/NX-Activity-Log.nro
+          if-no-files-found: error
