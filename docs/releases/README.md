@@ -37,3 +37,12 @@ Copy the `.nro` to `/switch/NX-Activity-Log/NX-Activity-Log.nro` on the SD card.
 
 Note for MTP transfers (DBI responder): it refuses to overwrite an existing file with the same
 name. Upload under a temporary name and rename afterwards — see `docs/tools/wpd/README.md`.
+
+## Builds are not bit-reproducible
+
+The workflow clones the latest `switchbrew/libnx` on every run (`make install`) instead of pinning a
+revision, and the toolchain image is `devkitpro/devkita64:latest`. Rebuilding the same commit therefore
+produces a different binary: rebuilding `4023bca` on 2026-12-20 (run 50602498261) yielded the same
+10,939,577 B size but SHA-256 `CC13D2B9713F6633…` instead of `3DEDEF29…`, differing from byte 64 onward
+(libnx/build-id changes, not source changes). Use the SHA-256 of the run you actually downloaded, and pin
+`libnx` to a commit if reproducible output matters.
